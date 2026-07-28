@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Face & Gesture Studio</title>
+  <meta name="description" content="Real-time face detection, counting, and gesture-based photo capture in your browser." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== Loading Overlay ===== -->
+  <div id="loading-overlay" class="overlay" role="status" aria-live="polite">
+    <div class="loader-box">
+      <div class="spinner"></div>
+      <p id="loading-text">Initializing models…</p>
+      <div class="load-steps">
+        <span id="step-face" class="load-step">⬜ Face Detection</span>
+        <span id="step-hand" class="load-step">⬜ Hand Tracking</span>
+        <span id="step-cam"  class="load-step">⬜ Camera</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Camera Flash ===== -->
+  <div id="flash" class="flash" aria-hidden="true"></div>
+
+  <!-- ===== App Shell ===== -->
+  <div class="app" id="app">
+
+    <!-- ── Header ── -->
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icon">👁✊</span>
+        <h1>Face &amp; Gesture Studio</h1>
+      </div>
+      <div class="header-badges">
+        <div id="status-badge" class="badge badge-idle">
+          <span class="dot"></span><span id="status-text">Starting…</span>
+        </div>
+        <div class="badge badge-info" id="fps-badge">— FPS</div>
+      </div>
+    </header>
+
+    <!-- ── Main split layout ── -->
+    <main class="main">
+
+      <!-- ── Left: Video feed ── -->
+      <section class="feed-panel" aria-label="Camera Feed">
+
+        <!-- Video + canvas overlay -->
+        <div class="video-wrapper" id="video-wrapper">
+          <video id="video" autoplay muted playsinline></video>
+          <canvas id="canvas" aria-hidden="true"></canvas>
+
+          <!-- Overlaid HUD chips -->
+          <div class="hud">
+            <div class="hud-chip chip-faces" id="face-chip">
+              <span class="chip-icon">👤</span>
+              <span id="face-count-label">0 Faces</span>
+            </div>
+            <div class="hud-chip chip-gesture hidden" id="gesture-chip">
+              <span class="chip-icon">✊</span>
+              <span id="gesture-label">Fist Detected</span>
+            </div>
+            <div class="hud-chip chip-hand hidden" id="hand-chip">
+              <span class="chip-icon">🖐</span>
+              <span id="hand-label">Hand Detected</span>
+            </div>
+            <div class="hud-chip chip-dark hidden" id="dark-chip">
+              <span class="chip-icon">🌙</span>
+              <span id="dark-label">Low Light</span>
+            </div>
+          </div>
+
+          <!-- Cooldown ring (top-right) -->
+          <div id="cooldown-ring" class="cooldown-ring hidden">
+            <svg viewBox="0 0 44 44">
+              <circle cx="22" cy="22" r="18" class="cd-track"/>
+              <circle cx="22" cy="22" r="18" class="cd-fill" id="cd-circle"/>
+            </svg>
+            <span id="cd-label" class="cd-label">3</span>
+          </div>
+
+          <!-- Gesture capture toggle (inside feed, bottom-left) -->
+          <div class="gesture-toggle-wrap">
+            <label class="toggle-label" for="gesture-toggle">
+              <input type="checkbox" id="gesture-toggle" checked />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Gesture Capture</span>
+            </label>
+            <label class="toggle-label" for="auto-dl-toggle">
+              <input type="checkbox" id="auto-dl-toggle" />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">Auto-Download</span>
+            </label>
+          </div>
+
+          <!-- No-face alert -->
+          <div id="no-face-bar" class="no-face-bar hidden">😶 No faces detected</div>
+        </div>
+
+        <!-- Stats row -->
+        <div class="stats-row">
+          <div class="stat-card" id="stat-total-shots">
+            <div class="stat-val" id="total-shots">0</div>
+            <div class="stat-key">Photos Taken</div>
+          </div>
+          <div class="stat-card" id="stat-peak-faces">
+            <div class="stat-val" id="peak-faces">0</div>
+            <div class="stat-key">Peak Faces</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="current-faces-stat">0</div>
+            <div class="stat-key">Faces Now</div>
+          </div>
+          <button class="btn btn-danger btn-sm" id="btn-clear" onclick="clearGallery()">🗑 Clear Gallery</button>
+        </div>
+      </section>
+
+      <!-- ── Right: Gallery panel ── -->
+      <aside class="gallery-panel" aria-label="Photo Gallery">
+        <div class="gallery-header">
+          <h2>Gallery <span id="gallery-count" class="gallery-count-badge">0</span></h2>
+          <button class="btn btn-primary btn-sm" id="btn-download-all" onclick="downloadAll()" disabled>⬇ Download All (ZIP)</button>
+        </div>
+
+        <!-- Capture notification -->
+        <div id="capture-toast" class="capture-toast hidden">
+          <span class="ct-icon">📸</span>
+          <span id="capture-toast-text">Photo Captured!</span>
+        </div>
+
+        <!-- Gallery grid -->
+        <div id="gallery-grid" class="gallery-grid">
+          <div class="gallery-empty" id="gallery-empty">
+            <div class="empty-icon">📷</div>
+            <p>Make a fist ✊ to capture a photo</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      Powered by <strong>MediaPipe</strong> Face Detection + Hands &nbsp;|&nbsp; Runs 100% in-browser
+    </footer>
+  </div>
+
+  <!-- ===== Hidden screenshot canvas ===== -->
+  <canvas id="screenshot-canvas" style="display:none;"></canvas>
+
+  <!-- ===== MediaPipe CDN ===== -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <script src="script.js"></script>
+</body>
+</html>

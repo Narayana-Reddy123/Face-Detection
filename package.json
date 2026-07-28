@@ -1,0 +1,12 @@
+{
+  "name": "face-gesture-studio",
+  "version": "1.0.0",
+  "description": "Real-time AI Face Detection and Hand Gesture Recognition Studio",
+  "scripts": {
+    "dev": "npx --yes serve . -p 5500",
+    "start": "npx --yes serve . -p 5500"
+  },
+  "keywords": ["face-detection", "mediapipe", "gesture-recognition"],
+  "author": "",
+  "license": "MIT"
+}
